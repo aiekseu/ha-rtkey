@@ -4,11 +4,13 @@ from __future__ import annotations
 
 import json
 from datetime import datetime
+from urllib.parse import quote, urlencode, urlsplit, urlunsplit
 
 from aiohttp import ClientError, ClientSession, ClientTimeout
 
 HOUSEHOLD = "https://household.key.rt.ru/api"
 AUTH = "https://keyapis.key.rt.ru/identity/api/v1/authorization"
+CAMERAS = "https://keyapis.key.rt.ru/vc/api/v1/camera_video_data/list?paging.limit=100&paging.offset=0"
 MAX_BODY = 1024 * 1024
 
 
@@ -32,6 +34,35 @@ def positive_id(value: object) -> int:
     return number
 
 
+def camera_stream_url(camera_id: str, camera: dict) -> str:
+    """Build a media URL without trusting the path or query in the response."""
+    try:
+        source = urlsplit(camera["streamerUrl"])
+        host = source.hostname
+        token = camera["streamerToken"]
+        if (
+            source.scheme != "https"
+            or not host
+            or (host != "camera.rt.ru" and not host.endswith(".camera.rt.ru"))
+            or source.port not in (None, 443)
+            or source.username is not None
+            or source.password is not None
+            or source.fragment
+            or not isinstance(token, str)
+            or not token
+        ):
+            raise ValueError
+    except (AttributeError, KeyError, TypeError, ValueError):
+        raise ApiError("Ростелеком вернул недопустимый адрес камеры") from None
+    query = urlencode({
+        "mp4-fragment-length": "0.5",
+        "mp4-use-speed": "0",
+        "mp4-afiller": "1",
+        "token": token,
+    })
+    return urlunsplit(("https", host, f"/stream/{quote(camera_id, safe='')}/live.mp4", query, ""))
+
+
 class KeyApi:
     def __init__(self, session: ClientSession, device_id: str, token: str = ""):
         self.session = session
@@ -39,7 +70,8 @@ class KeyApi:
         self.token = token
 
     async def _request(
-        self, method: str, url: str, status: int, *, payload=None, sms=False, read=False
+        self, method: str, url: str, status: int, *, payload=None, sms=False, read=False,
+        data_type=dict,
     ):
         headers = {"X-Device-Id": self.device_id, "Accept": "application/json"}
         if sms:
@@ -76,7 +108,7 @@ class KeyApi:
                 if not isinstance(result, dict) or result.get("error"):
                     raise ApiError("Ростелеком не подтвердил запрос")
                 data = result["data"]
-                if not isinstance(data, dict):
+                if not isinstance(data, data_type):
                     raise ApiError("Неожиданный ответ Ростелекома")
                 return data
         except (ClientError, TimeoutError, ValueError, KeyError) as err:
@@ -109,6 +141,20 @@ class KeyApi:
         if not isinstance(doors, list):
             raise ApiError("Ростелеком не вернул список домофонов")
         return doors
+
+    async def camera_source(self, door_id: int) -> str | None:
+        for door in await self.intercoms():
+            if str(door.get("id")) != str(door_id):
+                continue
+            camera_id = door.get("camera_id")
+            if not camera_id:
+                return None
+            cameras = await self._request("GET", CAMERAS, 200, read=True, data_type=list)
+            for camera in cameras:
+                if isinstance(camera, dict) and str(camera.get("uid")) == str(camera_id):
+                    return camera_stream_url(str(camera_id), camera)
+            return None
+        return None
 
     async def codes(self) -> list:
         data = await self._request("GET", f"{HOUSEHOLD}/v3/app/devices/codes", 200, read=True)
