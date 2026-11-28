@@ -1,0 +1,12 @@
+{
+  "domain": "rostelecom_key",
+  "name": "Ростелеком Ключ — домофон",
+  "codeowners": ["@aiekseu"],
+  "config_flow": true,
+  "dependencies": ["http", "websocket_api"],
+  "documentation": "https://github.com/aiekseu/ha-rtkey",
+  "integration_type": "device",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/aiekseu/ha-rtkey/issues",
+  "version": "0.1.0"
+}

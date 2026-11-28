@@ -1,0 +1,30 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Rostelecom Key",
+        "description": "Sign in with the phone number registered to your intercom.",
+        "data": {"phone": "Phone number"}
+      },
+      "sms": {
+        "title": "Confirm sign-in",
+        "data": {"code": "SMS code"}
+      },
+      "door": {
+        "title": "Apartment and entry door",
+        "description": "Home Assistant will issue a guest code for the selected door and renew it daily at 00:00 in its configured time zone. Renewing the code invalidates the previous code for this door.",
+        "data": {"flat": "Apartment", "door": "Entry door"}
+      }
+    },
+    "error": {
+      "cannot_connect": "Rostelecom did not confirm the request. Check your details and try again.",
+      "invalid_auth": "Rostelecom rejected the SMS code.",
+      "wrong_entrance": "The selected door belongs to a different entrance."
+    },
+    "abort": {
+      "already_configured": "The intercom is already configured.",
+      "selection_unavailable": "The account does not have access to a matching apartment and entry door.",
+      "reauth_successful": "Sign-in was confirmed."
+    }
+  }
+}
