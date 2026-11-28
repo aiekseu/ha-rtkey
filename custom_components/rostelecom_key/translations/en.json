@@ -10,6 +10,10 @@
         "title": "Confirm sign-in",
         "data": {"code": "SMS code"}
       },
+      "account": {
+        "title": "Load apartments and doors",
+        "description": "The SMS code was accepted. Submit to retry loading your account data without requesting another code."
+      },
       "door": {
         "title": "Apartment and entry door",
         "description": "Home Assistant will issue a guest code for the selected door and renew it daily at 00:00 in its configured time zone. Renewing the code invalidates the previous code for this door.",
@@ -17,12 +21,16 @@
       }
     },
     "error": {
-      "cannot_connect": "Rostelecom did not confirm the request. Check your details and try again.",
+      "cannot_connect": "Rostelecom did not confirm sending the SMS.",
+      "sms_failed": "The SMS code could not be verified. See the Home Assistant logs for details.",
       "invalid_auth": "Rostelecom rejected the SMS code.",
+      "account_unavailable": "Sign-in succeeded, but the apartment could not be loaded from the account.",
+      "doors_unavailable": "Sign-in succeeded, but the door list could not be loaded.",
       "wrong_entrance": "The selected door belongs to a different entrance."
     },
     "abort": {
       "already_configured": "The intercom is already configured.",
+      "session_rejected": "Rostelecom rejected the session after signing in. Start setup again.",
       "selection_unavailable": "The account does not have access to a matching apartment and entry door.",
       "reauth_successful": "Sign-in was confirmed."
     }

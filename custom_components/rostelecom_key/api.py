@@ -70,7 +70,7 @@ class KeyApi:
         self.token = token
 
     async def _request(
-        self, method: str, url: str, status: int, *, payload=None, sms=False, read=False,
+        self, method: str, url: str, status: int | None, *, payload=None, sms=False, read=False,
         data_type=dict,
     ):
         headers = {"X-Device-Id": self.device_id, "Accept": "application/json"}
@@ -95,7 +95,10 @@ class KeyApi:
             ) as response:
                 if response.status == 401:
                     raise AuthError("Ростелеком отклонил авторизацию")
-                if response.status != status:
+                successful = (
+                    200 <= response.status < 300 if status is None else response.status == status
+                )
+                if not successful:
                     raise ApiError(f"Ростелеком вернул HTTP {response.status}")
                 if not read:
                     return None
@@ -116,7 +119,7 @@ class KeyApi:
 
     async def send_sms(self, phone: str) -> str:
         data = await self._request(
-            "POST", f"{AUTH}/send_code", 200, payload={"phoneNumber": phone}, sms=True, read=True
+            "POST", f"{AUTH}/send_code", None, payload={"phoneNumber": phone}, sms=True, read=True
         )
         code_id = data.get("codeId")
         if not isinstance(code_id, str) or not code_id:
@@ -125,11 +128,11 @@ class KeyApi:
 
     async def login(self, code_id: str, code: str) -> None:
         data = await self._request(
-            "POST", f"{AUTH}/login", 200, payload={"codeId": code_id, "code": code}, sms=True, read=True
+            "POST", f"{AUTH}/login", None, payload={"codeId": code_id, "code": code}, sms=True, read=True
         )
         token = data.get("accessToken")
         if not isinstance(token, str) or not token:
-            raise AuthError("Ростелеком не выдал токен")
+            raise ApiError("Ростелеком не выдал токен")
         self.token = token
 
     async def account(self) -> dict:
