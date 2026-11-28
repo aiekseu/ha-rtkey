@@ -78,8 +78,11 @@ class GuestCodes:
         self.last_day = day
         self.last_attempt = attempted_at
 
+    async def _active(self) -> list[GuestCode]:
+        return active_codes(await self.api.codes(), self.flat_id, self.now())
+
     async def _current(self) -> GuestCode | None:
-        active = active_codes(await self.api.codes(), self.flat_id, self.now())
+        active = await self._active()
         if not active:
             return None
         if len(active) != 1 or active[0].doors != {self.door_id}:
@@ -90,10 +93,13 @@ class GuestCodes:
 
     async def current(self) -> GuestCode | None:
         async with self.lock:
-            code = await self._current()
-            if code is not None and code.is_loaded:
-                return code
-            return None
+            codes = [
+                code for code in await self._active()
+                if self.door_id in code.doors and code.is_loaded and code.begins_at <= self.now()
+            ]
+            if len(codes) > 1:
+                raise ApiError("Ростелеком вернул несколько активных кодов для этой двери")
+            return codes[0] if codes else None
 
     async def rotate(self, *, automatic: bool) -> GuestCode | None:
         async with self.lock:

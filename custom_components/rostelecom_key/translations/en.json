@@ -26,7 +26,10 @@
       "invalid_auth": "Rostelecom rejected the SMS code.",
       "account_unavailable": "Sign-in succeeded, but the apartment could not be loaded from the account.",
       "doors_unavailable": "Sign-in succeeded, but the door list could not be loaded.",
-      "wrong_entrance": "The selected door belongs to a different entrance."
+      "no_doors": "Rostelecom did not return an active entry door for this account.",
+      "codes_unavailable": "The profile has no apartment and guest codes could not be loaded. Retry loading.",
+      "no_flats": "Rostelecom did not return an apartment. Create a guest code for the entry door in the Rostelecom Key app, wait for it to become active, then retry here.",
+      "door_not_linked": "Select the apartment and door covered by the guest code created in the app."
     },
     "abort": {
       "already_configured": "The intercom is already configured.",
